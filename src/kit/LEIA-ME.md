@@ -29,5 +29,7 @@ import "@cert4all/ui/kit.css";
 
 ## Mudar o kit
 
-Rode `npm test` aqui. O kit é usado pelo Stonen e pelo Cert4All: depois de mudar, rode a trava "a tela não rola" dos
-dois produtos antes de atualizar o `@cert4all/ui` neles.
+Rode `npm test` aqui. O kit é usado pelo Stonen, pelo Cert4All, pela Daphnis, pelo Hugi e pela Íris (a lista, com o
+tarball de cada um, está no `README.md` da raiz). Depois de mudar, rode a trava "a tela não rola" do Stonen e do Cert4All
+antes de atualizar o `@cert4all/ui` neles. Cada produto fixa o kit num tarball em `vendor/`: a mudança só chega a um
+produto quando o tarball dele é trocado.

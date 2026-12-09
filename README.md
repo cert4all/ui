@@ -6,10 +6,22 @@ visual da tela de login (cartão com identidade de marca: barra de cor,
 logo/iniciais, título, tagline, rodapé). Extraído do `TenantLogin.tsx` do
 Cert4all em 2026-07-26.
 
+O que o pacote exporta (`package.json` → `exports`):
+
+| Entrada | O que é |
+|---|---|
+| `@cert4all/ui` | `AuthPageBackground`, `TenantAuthCard`, `TenantAuthSplit`, `readableInkOn` (e os tipos das props) |
+| `@cert4all/ui/shell.css` | o estilo das telas de entrada |
+| `@cert4all/ui/kit` | o kit da v2 (`Moldura`, `ListView`, `Kanban`, `Formulario`, `Dialogo`… a lista é `src/kit/index.ts`) |
+| `@cert4all/ui/kit.css` | o estilo do kit inteiro, com a moldura |
+| `@cert4all/ui/kit/{base,kit,familias,moldura}.css` | as folhas uma a uma, para o produto com moldura própria |
+
+O código é proprietário (`LICENSE`, `"license": "UNLICENSED"`), embora o repositório no GitHub seja público.
+
 ## O que este pacote NÃO é
 
 Não inclui `Input`/`Button`/campos de formulário — cada produto usa os seus
-(Cert4all/Togue/Huga usam shadcn/ui, Stonen não usa shadcn nenhum). O
+(Cert4all e Togue usam shadcn/ui, Stonen não usa shadcn nenhum). O
 formulário em si (campos, botões de SSO, botão de submit) é passado como
 `children` — inteira responsabilidade do produto.
 
@@ -23,21 +35,35 @@ fundo, se quiser consistência de página).
 
 ## Como consumir
 
-Mesmo mecanismo do `@cert4all/design-tokens` (git dependency, sem registro
-— por ora, mesmo motivo: sem configurar auth de registro privado sob prazo
-apertado):
+Não há registro npm. O jeito em uso (conferido em 2026-12-09) é o **tarball no repo do
+consumidor**, com o commit no nome:
 
 ```bash
-npm install github:cert4all/ui
+# aqui, na main já promovida
+npm pack                                   # gera cert4all-ui-0.1.0.tgz
+# no consumidor: copie para a pasta vendor/ dele com o commit no nome e aponte o package.json
+#   "@cert4all/ui": "file:vendor/cert4all-ui-0.1.0-<commit>.tgz"
+# depois: npm install, e apague o .tgz antigo
 ```
 
-No CSS de entrada do produto, **depois** de `@cert4all/design-tokens/tokens.css`:
+O `npm ci` do consumidor fica offline e a versão do kit é a do arquivo: mudança aqui **não**
+chega a ninguém sozinha. A dependência Git (`npm install github:cert4all/ui`), que era o
+mecanismo original, só sobrou no Togue; os outros saíram dela porque o lockfile passava a
+resolver por `git+ssh` e travava o `npm ci` de quem não tinha a chave (pendência O14 do Stonen).
+
+**Telas de entrada (`shell.css`).** A folha usa as variáveis `--background`, `--card`,
+`--primary`, `--border`, `--radius`, `--destructive` e `--muted-foreground`. Elas vinham do
+`@cert4all/design-tokens`, que hoje nenhum produto instala: cada produto define essas
+variáveis no próprio CSS, antes de importar a folha.
 
 ```css
-@import "@cert4all/design-tokens/tokens.css";
+/* as variáveis acima, do próprio produto (ou "@cert4all/design-tokens/tokens.css") */
 @import "@cert4all/ui/shell.css";
 @import "tailwindcss"; /* se o produto usar Tailwind */
 ```
+
+**Kit da v2.** `import … from "@cert4all/ui/kit"` e `@cert4all/ui/kit.css`; os tokens são
+`--v2-*`, do próprio kit. O guia é `src/kit/LEIA-ME.md`.
 
 No componente de login:
 
@@ -76,10 +102,12 @@ que efetivamente compartilham React + a mesma estrutura de tela.
 para o TypeScript conseguir resolver os tipos ao desenvolver este pacote
 isoladamente ou ao consumi-lo localmente via `file:` (que gera symlink —
 a resolução de módulos segue o caminho real, fora do `node_modules` do
-consumidor). Por serem `devDependencies`, nenhum consumidor real (via git
-dependency, sem symlink) instala uma cópia própria de `react` — a
+consumidor). Por serem `devDependencies`, nenhum consumidor real (por tarball
+ou por git dependency, sem symlink) instala uma cópia própria de `react` — a
 resolução cai naturalmente no `react` do próprio produto consumidor, sem
-risco de duas cópias de React coexistindo.
+risco de duas cópias de React coexistindo. Desde o kit (31/10/2026), `react`,
+`react-dom` e `lucide-react` estão também em `peerDependencies`: o produto
+precisa ter os três.
 
 ## Dois layouts, e o produto escolhe
 
@@ -145,13 +173,35 @@ import { TenantAuthSplit, readableInkOn } from "@cert4all/ui";
 </TenantAuthSplit>
 ```
 
-## Consumidores atuais
+## Consumidores
 
-- **Cert4all** — `github:cert4all/ui`. `TenantAuthSplit` em
-  `client/src/pages/TenantLogin.tsx` desde 2026-09-17.
-- **Togue, Huga, Stonen (`apps/web`)** — `TenantAuthCard`, sem alteração.
+Conferido em 2026-12-09 no `package.json` da `origin/main` de cada repo de `~/projetos`. O kit
+não mudou de código desde `d97c530` (16/11); os commits seguintes são só de licença.
 
-⚠️ O `package.json` do Cert4all aponta para `github:cert4all/ui` **sem ref**, ou
-seja, para o default branch. Mudança aqui chega nos outros produtos no `npm
-install` seguinte deles — por isso o layout novo é componente NOVO, e não uma
-troca de aparência do `TenantAuthCard`.
+| Produto | Como depende | O que usa |
+|---|---|---|
+| **Cert4all** | `file:packages/vendor/cert4all-ui-0.1.0-d97c530.tgz` | `TenantAuthSplit` (`PlatformLogin`), `TenantAuthCard` (`AssinarIris`), `shell.css` e o kit (`Moldura` no backoffice e nas telas da v2) |
+| **Stonen** (`apps/web`) | `file:../../vendor/cert4all-ui-0.1.0-d97c530.tgz` | só o kit, pela porta `src/features/v2/kit.ts`. A tela de entrada foi copiada para dentro do Stonen em 2026-09-22 e não vem mais daqui |
+| **Daphnis** | `file:vendor/cert4all-ui-0.1.0-d97c530.tgz` | `TenantAuthSplit`, `shell.css` e o kit |
+| **Hugi** (`web/ui`; na casca, "Huga") | `file:vendor/cert4all-ui-0.1.0-d97c530.tgz` | `TenantAuthSplit` e o kit (`Moldura`), pela porta `web/ui/src/kit.ts` |
+| **Íris** (`app`) | `file:vendor/cert4all-ui-0.1.0-372fa7d.tgz` — **atrás**: é o kit de 31/10, sem a correção do indicador com `href` (`8ff3319`) | `TenantAuthSplit`, `shell.css` e o kit |
+| **Togue** | `github:cert4all/ui`, sem ref | `TenantAuthCard` e `shell.css` |
+
+O repo `huga` (o produto antigo de provas, aposentado em 2026-12-08) ainda declara
+`github:cert4all/ui`; não conta como consumidor vivo.
+
+⚠️ O Togue aponta para `github:cert4all/ui` **sem ref**, ou seja, para o default branch:
+mudança aqui chega nele no `npm install` seguinte. Por isso o layout novo foi componente
+NOVO (`TenantAuthSplit`), e não uma troca de aparência do `TenantAuthCard`. Nos produtos de
+tarball, a atualização é manual (seção "Como consumir").
+
+## Desenvolvimento
+
+```bash
+npm ci
+npm test        # vitest; inclui a trava dos exports e a do CSS válido
+```
+
+Os guardas do `pre-commit` (`.githooks/`): arquivo grande, caminho de saída e licença
+(`scripts/check-licenca.sh`). Depois de mudar o kit, rode a trava "a tela não rola" do Stonen e
+do Cert4All antes de atualizar o tarball neles (`src/kit/LEIA-ME.md`).
